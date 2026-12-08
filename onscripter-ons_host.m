@@ -64,7 +64,7 @@ static void host_ended(void *context, int code, const char *message) {
     }
 }
 
-int ons_host_start(const char *game_dir, const char *save_dir, const char *font, void *layer, ons_log_fn log) {
+int ons_host_start(const char *game_dir, const char *save_dir, const char *font, int encoding, void *layer, ons_log_fn log) {
     if (pocket_ons_running()) return -2;
     target = (__bridge CALayer *)layer;
     logger = log;
@@ -74,7 +74,7 @@ int ons_host_start(const char *game_dir, const char *save_dir, const char *font,
     if (latest) { CGImageRelease(latest); latest = NULL; }
     os_unfair_lock_unlock(&frame_lock);
     pocket_ons_host host = { host_frame, host_ended, host_log, NULL };
-    return pocket_ons_start(game_dir, save_dir, font, 0, &host);
+    return pocket_ons_start(game_dir, save_dir, font, encoding, &host);
 }
 
 int ons_host_encoding(const char *game_dir) { return pocket_ons_guess_encoding(game_dir); }
@@ -90,6 +90,7 @@ void ons_host_mouse(double x, double y, int button, int pressed) {
 
 void ons_host_key(int sdl_keycode, int pressed) { pocket_ons_key(sdl_keycode, pressed); }
 void ons_host_wheel(int notches) { pocket_ons_wheel(notches); }
+void ons_host_set_speed(int times) { pocket_ons_set_speed(times); }
 int ons_host_running(void) { return pocket_ons_running() && !atomic_load(&ended); }
 int ons_host_exit_code(void) { return atomic_load(&exit_code); }
 const char *ons_host_last_message(void) { return last_message; }

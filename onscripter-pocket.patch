@@ -1,4 +1,4 @@
-diff -ru src/ONScripter.cpp work/ONScripter.cpp
+diff -ru -x *.o -x *.a src/ONScripter.cpp work/ONScripter.cpp
 --- src/ONScripter.cpp	2022-07-18 10:20:30
 +++ work/ONScripter.cpp	2026-11-15 01:49:04
 @@ -110,7 +110,8 @@
@@ -29,7 +29,24 @@ diff -ru src/ONScripter.cpp work/ONScripter.cpp
  
      SDL_RenderSetLogicalSize(renderer, screen_width, screen_height);
      SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
-diff -ru src/Utils.h work/Utils.h
+diff -ru -x *.o -x *.a src/ONScripter_event.cpp work/ONScripter_event.cpp
+--- src/ONScripter_event.cpp	2022-07-18 10:20:30
++++ work/ONScripter_event.cpp	2026-11-15 17:58:44
+@@ -1164,11 +1164,11 @@
+             duration = remaining_time;
+ 
+         if (timer_id) SDL_RemoveTimer(timer_id);
+-        timer_id = SDL_AddTimer(duration, timerCallback, NULL);
++        timer_id = SDL_AddTimer(pocket_ons_wait(duration), timerCallback, NULL); // POCKET_FLOPPY: the game's clock may run faster
+     }
+     else if (remaining_time > 0){
+         if (timer_id) SDL_RemoveTimer(timer_id);
+-        timer_id = SDL_AddTimer(remaining_time, timerCallback, NULL);
++        timer_id = SDL_AddTimer(pocket_ons_wait(remaining_time), timerCallback, NULL); // POCKET_FLOPPY
+     }
+ }
+ 
+diff -ru -x *.o -x *.a src/Utils.h work/Utils.h
 --- src/Utils.h	2022-07-18 10:20:30
 +++ work/Utils.h	2026-11-15 00:39:49
 @@ -55,6 +55,8 @@
@@ -50,7 +67,7 @@ diff -ru src/Utils.h work/Utils.h
  #else
  		vfprintf(stderr, format, ap);
  #endif
-diff -ru src/builtin_dll/layer_oldmovie.cpp work/builtin_dll/layer_oldmovie.cpp
+diff -ru -x *.o -x *.a src/builtin_dll/layer_oldmovie.cpp work/builtin_dll/layer_oldmovie.cpp
 --- src/builtin_dll/layer_oldmovie.cpp	2022-07-18 10:20:30
 +++ work/builtin_dll/layer_oldmovie.cpp	2026-11-15 00:41:30
 @@ -32,7 +32,13 @@
@@ -67,7 +84,7 @@ diff -ru src/builtin_dll/layer_oldmovie.cpp work/builtin_dll/layer_oldmovie.cpp
  
  static int scratch_count;    // Number of scratches visible.
  
-diff -ru src/builtin_dll/layer_snow.cpp work/builtin_dll/layer_snow.cpp
+diff -ru -x *.o -x *.a src/builtin_dll/layer_snow.cpp work/builtin_dll/layer_snow.cpp
 --- src/builtin_dll/layer_snow.cpp	2022-07-18 10:20:30
 +++ work/builtin_dll/layer_snow.cpp	2026-11-15 00:41:30
 @@ -30,7 +30,13 @@

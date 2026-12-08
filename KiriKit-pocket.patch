@@ -1,40 +1,21 @@
-From 193a44111553300da8d2a4ff2af11e86a94908db Mon Sep 17 00:00:00 2001
-From: Pocket Floppy <noreply@users.noreply.github.com>
-Date: Sat, 14 Nov 2026 15:57:53 +0800
-Subject: [PATCH] =?UTF-8?q?=E5=8F=A3=E8=A2=8B=E8=BD=AF=E7=9B=98=EF=BC=9A?=
- =?UTF-8?q?=E7=B3=BB=E7=BB=9F=E8=A7=A3=E7=A0=81=E9=9F=B3=E9=A2=91=E3=80=81?=
- =?UTF-8?q?=E6=9B=B4=E5=A4=9A=E5=BD=B1=E7=89=87=E6=A0=BC=E5=BC=8F=E3=80=81?=
- =?UTF-8?q?json=20=E6=8F=92=E4=BB=B6=E7=AD=89?=
-MIME-Version: 1.0
-Content-Type: text/plain; charset=UTF-8
-Content-Transfer-Encoding: 8bit
-
-- Engine/environ/shiori_systemaudio.mm：MP3/AAC/M4A/FLAC 交给系统解码
-- 影片：放宽格式白名单，非 YUV420P 画面经 swscale 转换（POCKET_FFMPEG）
-- PSB：mdf 解包；SHIORIKRKR_DATA_PATH 设定存档路径
-- Engine/plugins/shiori_json.cpp：自写的 json.dll（evalJSON / evalJSONStorage / saveJSON / toJSONString）
-- 空的 wump3 / krmp3 插件
-
-Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
----
- Engine/CMakeLists.txt                |   3 +-
- Engine/compat/libswscale/swscale.h   |   7 +
- Engine/environ/shiori_environ.h      |   4 +
- Engine/environ/shiori_systemaudio.mm | 162 +++++++++++
- Engine/plugins/shiori_json.cpp       | 397 +++++++++++++++++++++++++++
- Engine/shiori_plugin_links.cpp       |   3 +
- Engine/shiorikrkr_host.mm            |   8 +-
- Engine/shiorikrkr_movie.cpp          |  31 ++-
- Engine/shiorikrkr_psbfile.cpp        |  20 +-
- Scripts/krkr2/build-framework.sh     |  16 +-
- 10 files changed, 639 insertions(+), 12 deletions(-)
- create mode 100644 Engine/environ/shiori_systemaudio.mm
- create mode 100644 Engine/plugins/shiori_json.cpp
+口袋软盘对 KiriKit（MPL 2.0）的全部改动，以上游 KiriKit c1393f7 为基础。
+生成日期：2026-12-09。用 git apply 套用。
+对 krkr2 核心的改动在 Scripts/krkr2/patches/krkr2/shiori.patch 里（随本补丁一起更新）。
+Pocket Floppy's complete changes to KiriKit (MPL 2.0), on top of upstream c1393f7. Generated 2026-12-09. Apply with git apply.
 
 diff --git a/Engine/CMakeLists.txt b/Engine/CMakeLists.txt
-index ddfedc4..90f878d 100644
+index ddfedc4..54b2818 100644
 --- a/Engine/CMakeLists.txt
 +++ b/Engine/CMakeLists.txt
+@@ -114,7 +114,7 @@ set(OTHER_CORE_SOURCES
+ # ---- plug-ins (built in; Plugins.link finds them by their DLL names) ----
+ # krkr2's own (KiriKiri licence). Left out: layerex_draw (libgdiplus; krkrsdl3's plutovg one
+ # below instead), psbfile (FreeMote layout), motionplayer (closed-binary lineage), psdfile
+-# (Boost.Spirit), steam, layerExMovie (Kodi movie player).
++# (Boost.Spirit), steam, layerExMovie (Kodi movie player; plugins/shiori_layerexmovie.cpp instead).
+ set(KRKR2_PLUGIN_SOURCES
+     scriptsEx win32dialog dirlist csvParser varfile saveStruct getabout addFont wutcwf windowEx
+     getSample layerExPerspective fftgraph LayerExBase xp3filter fstat/main)
 @@ -155,7 +155,6 @@ shiori_plugin(PackinOne PackinOne.dll "${SDL3PLUGINS}" PackinOne.cpp)
  shiori_plugin(lzfs lzfs.dll "${SDL3PLUGINS}" lzfs.cpp)
  shiori_plugin(gfxEffect gfxEffect.dll "${SDL3PLUGINS}" gfxEffect.cpp)
@@ -43,15 +24,18 @@ index ddfedc4..90f878d 100644
  # ---- Shiori's environment (replaces krkr2's cocos2d-x one) ----
  file(GLOB SHIORI_ENVIRON_SOURCES CONFIGURE_DEPENDS "${HERE}/environ/*.cpp" "${HERE}/environ/*.mm")
  
-@@ -163,7 +162,7 @@ set(SHIORI_SOURCES "${HERE}/shiorikrkr_host.mm" "${HERE}/cx_decrypt.cpp" "${HERE
+@@ -163,9 +162,9 @@ set(SHIORI_SOURCES "${HERE}/shiorikrkr_host.mm" "${HERE}/cx_decrypt.cpp" "${HERE
      "${HERE}/render/shiori_metal_render.mm" "${HERE}/render/shiori_layer_gpu.cpp" "${HERE}/shiorikrkr_movie.cpp")
  set(SOURCES ${SHIORI_SOURCES} ${PARSERS} "${GEN}/tjsDateWordMap.inc" ${TJS2_SOURCES} ${BASE_SOURCES} ${VISUAL_SOURCES}
      ${SOUND_SOURCES} ${UTILS_SOURCES} ${OTHER_CORE_SOURCES} ${SHIORI_ENVIRON_SOURCES}
 -    ${KRKR2_PLUGIN_SOURCES} ${PLUGIN_SOURCES} "${HERE}/getlangname.cpp" "${HERE}/plugins/shiori_steam.cpp" "${HERE}/plugins/shiori_gamepad.cpp" "${HERE}/plugins/shiori_wavefilters.cpp" "${HERE}/plugins/shiori_kztouch.cpp" "${HERE}/plugins/shiori_windows_standins.cpp" "${HERE}/shiori_plugin_links.cpp"
 +    ${KRKR2_PLUGIN_SOURCES} ${PLUGIN_SOURCES} "${HERE}/getlangname.cpp" "${HERE}/plugins/shiori_steam.cpp" "${HERE}/plugins/shiori_gamepad.cpp" "${HERE}/plugins/shiori_wavefilters.cpp" "${HERE}/plugins/shiori_kztouch.cpp" "${HERE}/plugins/shiori_json.cpp" "${HERE}/plugins/shiori_windows_standins.cpp" "${HERE}/shiori_plugin_links.cpp"
      "${HERE}/shiorikrkr_emote.cpp" "${HERE}/shiorikrkr_motion.cpp" "${HERE}/shiorikrkr_motionplayer.cpp" "${HERE}/shiorikrkr_psbfile.cpp" "${HERE}/datapack.cpp" "${HERE}/shiori_prefetch.cpp"
-     "${HERE}/plugins/shiori_textrender.cpp")
+-    "${HERE}/plugins/shiori_textrender.cpp")
++    "${HERE}/plugins/shiori_textrender.cpp" "${HERE}/plugins/shiori_plugin_standins.cpp" "${HERE}/plugins/shiori_layerexmovie.cpp")
  
+ option(SHIORIKRKR_DEBUG_THROW "Backtrace every C++ throw (SHIORIKRKR_TRACE_THROW=1)" OFF)
+ if(SHIORIKRKR_DEBUG_THROW)
 diff --git a/Engine/compat/libswscale/swscale.h b/Engine/compat/libswscale/swscale.h
 index 33f9564..d94e441 100644
 --- a/Engine/compat/libswscale/swscale.h
@@ -249,6 +233,16 @@ index 0000000..ffbed71
 +    static std::once_flag once;
 +    std::call_once(once, [] { TVPRegisterWaveDecoderCreator(&creator); });
 +}
+diff --git a/Engine/exports.txt b/Engine/exports.txt
+index b2c15b8..114483c 100644
+--- a/Engine/exports.txt
++++ b/Engine/exports.txt
+@@ -11,3 +11,5 @@ _shiorikrkr_capture
+ _shiorikrkr_stop
+ _shiorikrkr_frame
+ _shiorikrkr_cursor
++
++_shiorikrkr_set_speed
 diff --git a/Engine/plugins/shiori_json.cpp b/Engine/plugins/shiori_json.cpp
 new file mode 100644
 index 0000000..1c4e232
@@ -667,10 +661,18 @@ index 1f8a2d5..59feac5 100644
  SHIORI_EMPTY_PLUGIN(SteamDrawDevice, "SteamDrawDevice.dll")
  SHIORI_EMPTY_PLUGIN(drawdeviceD3DZ, "drawdeviceD3DZ.dll")
 diff --git a/Engine/shiorikrkr_host.mm b/Engine/shiorikrkr_host.mm
-index 86869b4..2077097 100644
+index 86869b4..413cd26 100644
 --- a/Engine/shiorikrkr_host.mm
 +++ b/Engine/shiorikrkr_host.mm
-@@ -342,7 +342,12 @@ SHIORIKRKR_EXPORT int shiorikrkr_start(const shiorikrkr_config_t *config) {
+@@ -17,6 +17,7 @@
+ #include "tjsScriptBlock.h"
+ #include "StorageIntf.h"
+ #include "SysInitIntf.h"
++#include "TickCount.h"
+ #include "RenderManager.h"
+ #include "XP3Archive.h"
+ #include "BinaryStream.h"
+@@ -342,7 +343,12 @@ SHIORIKRKR_EXPORT int shiorikrkr_start(const shiorikrkr_config_t *config) {
      };
      services.gameRoot = root;
      services.exeName = config->exe_name ? config->exe_name : "game.exe";
@@ -684,7 +686,7 @@ index 86869b4..2077097 100644
      [NSFileManager.defaultManager createDirectoryAtPath:temp withIntermediateDirectories:YES attributes:nil error:nil];
      services.dataPath = std::string(temp.UTF8String) + "/";
      shiori::cursorChanged = cursorChanged;
-@@ -415,6 +420,7 @@ SHIORIKRKR_EXPORT int shiorikrkr_start(const shiorikrkr_config_t *config) {
+@@ -415,6 +421,7 @@ SHIORIKRKR_EXPORT int shiorikrkr_start(const shiorikrkr_config_t *config) {
      _argv = h.argv.data();
  
      TVPShioriPrepareRestart(); // a game played before in this process
@@ -692,6 +694,19 @@ index 86869b4..2077097 100644
      ShioriPrefetchReset();
      shiorikrkr::stopAllMovies(); // (and at the start too: nothing of an earlier game shows)
      ++sessionCount;
+@@ -773,7 +780,12 @@ SHIORIKRKR_EXPORT int shiorikrkr_capture(const char *path) {
+     return 0;
+ }
+ 
++// 口袋软盘: the speed button. The game's clock (scripts, timers, transitions) runs `speed` times as
++// fast; sound and movies keep real time. Back to 1 when a game is stopped.
++SHIORIKRKR_EXPORT void shiorikrkr_set_speed(double speed) { TVPSetGameSpeed(speed); }
++
+ SHIORIKRKR_EXPORT void shiorikrkr_stop(void) {
++    TVPSetGameSpeed(1.0);
+     Host &h = host();
+     if (!h.started) return;
+     try {
 diff --git a/Engine/shiorikrkr_movie.cpp b/Engine/shiorikrkr_movie.cpp
 index 8c6af49..3bab672 100644
 --- a/Engine/shiorikrkr_movie.cpp
@@ -847,6 +862,792 @@ index 0b64ba3..1937cb9 100755
          make_framework device iPhoneOS
          built+=(-framework "$WORK/frameworks/device/$NAME.framework")
          ;;
--- 
-2.54.0 (Apple Git-157)
-
+diff --git a/Scripts/krkr2/patches/krkr2/shiori.patch b/Scripts/krkr2/patches/krkr2/shiori.patch
+index bc7fd57..3d48dc1 100644
+--- a/Scripts/krkr2/patches/krkr2/shiori.patch
++++ b/Scripts/krkr2/patches/krkr2/shiori.patch
+@@ -460,7 +460,7 @@ index da49809..83caf5b 100644
+ +#endif
+  //---------------------------------------------------------------------------
+ diff --git a/cpp/core/base/TextStream.cpp b/cpp/core/base/TextStream.cpp
+-index a70d4b6..ccd4304 100644
++index a70d4b6..f3b54f0 100644
+ --- a/cpp/core/base/TextStream.cpp
+ +++ b/cpp/core/base/TextStream.cpp
+ @@ -5,7 +5,6 @@
+@@ -471,7 +471,49 @@ index a70d4b6..ccd4304 100644
+  #include <spdlog/spdlog.h>
+  
+  #include "MsgIntf.h"
+-@@ -84,9 +83,18 @@ public:
++@@ -55,6 +54,41 @@ std::string checkTextEncoding(const void *buf, size_t size,
++         } else if(encoding == "WINDOWS-1252") {
++             encoding = "ASCII";
++         }
+++#ifdef SHIORIKRKR
+++        // Shiori: a short script with a few Chinese or Japanese words and no BOM (a translation patch's
+++        // .tjs with Chinese comments) is too little for uchardet, which then says nothing or a Western
+++        // code page, and the text was read as UTF-8 or ASCII: its words lost. When the bytes aren't
+++        // UTF-8, the kana Shift-JIS writes with lead bytes 0x82/0x83 tell Japanese from Chinese (GBK).
+++        if(encoding.empty() || encoding == "ASCII" || encoding.rfind("ISO-8859", 0) == 0 ||
+++           encoding.rfind("WINDOWS-125", 0) == 0) {
+++            size_t high = 0, kana = 0, pairs = 0;
+++            bool utf8 = true;
+++            for(size_t i = 0; i < size; i++) { // UTF-8: each lead byte with its continuation bytes
+++                const unsigned char c = raw[i];
+++                if(c < 0x80) continue;
+++                high++;
+++                const int extra = c >= 0xF0 && c < 0xF5 ? 3 : c >= 0xE0 && c < 0xF0 ? 2 : c >= 0xC2 && c < 0xE0 ? 1 : -1;
+++                if(extra < 0 || i + extra >= size) { utf8 = false; break; }
+++                for(int k = 1; k <= extra; k++)
+++                    if((raw[i + k] & 0xC0) != 0x80) utf8 = false;
+++                if(!utf8) break;
+++                i += extra;
+++            }
+++            for(size_t i = 0; i + 1 < size; i++) { // double-byte characters, either code page
+++                const unsigned char c = raw[i], t = raw[i + 1];
+++                if(c < 0x81) continue;
+++                pairs++;
+++                if((c == 0x82 && t >= 0x9F && t <= 0xF1) || (c == 0x83 && t >= 0x40 && t <= 0x96)) kana++;
+++                i++;
+++            }
+++            if(high > 0 && !utf8) {
+++                encoding = pairs > 0 && kana * 6 >= pairs ? "cp932" : "GB18030";
+++                spdlog::info("text encoding guessed as {} ({} of {} characters kana)", encoding, kana, pairs);
+++            } else if(high > 0 && utf8) {
+++                encoding = "UTF-8";
+++            }
+++        }
+++#endif
++     }
++ 
++     return encoding;
++@@ -84,9 +118,18 @@ public:
+              std::uint8_t m = raw[2];
+              if(m == 0 || m == 1) {
+                  // 解密 UTF-16 数据
+@@ -490,7 +532,7 @@ index a70d4b6..ccd4304 100644
+                  _buffer.resize(len);
+                  for(size_t i = 0; i < len; i++) {
+                      char16_t ch = src[i];
+-@@ -136,6 +144,9 @@ public:
++@@ -136,6 +179,9 @@ public:
+          std::uint8_t bomSize = 0;
+          std::string encoding = checkTextEncoding(raw.data(), size, bomSize);
+          raw.erase(raw.begin(), raw.begin() + bomSize);
+@@ -897,8 +939,22 @@ index 8b6c0e7..8115df1 100644
+  
+      ttstr GetName(tjs_uint idx) override { return ItemVector[idx].Name; }
+  
++diff --git a/cpp/core/base/impl/EventImpl.cpp b/cpp/core/base/impl/EventImpl.cpp
++index 7d1e2e7..3149b06 100644
++--- a/cpp/core/base/impl/EventImpl.cpp
+++++ b/cpp/core/base/impl/EventImpl.cpp
++@@ -188,7 +188,8 @@ void tTVPContinuousHandlerCallLimitThread::Execute() {
++ 
++         if(sleeptime == 0)
++             sleeptime = 1; // 0 will let thread sleeping forever ...
++-        Event.WaitFor(sleeptime);
+++        // 口袋软盘: `sleeptime` is in the game's clock, which may be running fast.
+++        Event.WaitFor(TVPGameSleepTime(sleeptime));
++     }
++ }
++ //---------------------------------------------------------------------------
+ diff --git a/cpp/core/base/impl/StorageImpl.cpp b/cpp/core/base/impl/StorageImpl.cpp
+-index 966d7b9..7771629 100644
++index 966d7b9..1a6eccb 100644
+ --- a/cpp/core/base/impl/StorageImpl.cpp
+ +++ b/cpp/core/base/impl/StorageImpl.cpp
+ @@ -14,7 +14,13 @@
+@@ -915,7 +971,24 @@ index 966d7b9..7771629 100644
+  
+  #include "MsgIntf.h"
+  
+-@@ -342,8 +348,21 @@ void tTVPFileMedia::GetLocallyAccessibleName(ttstr &name) {
++@@ -121,7 +127,16 @@ bool tTVPFileMedia::CheckExistentStorage(const ttstr &name) {
++         return false;
++ 
++     ttstr _name(name);
+++#ifdef SHIORIKRKR
+++    // Shiori: a place with no local name (outside the game's folders, or a folder that is not there)
+++    // holds no file. Asking whether one exists there is answered "no", as on Windows, instead of
+++    // throwing: a game that looks for another game's folder ("../kag3/...") at start stopped on it.
+++    GetLocallyAccessibleName(_name);
+++    if(_name.IsEmpty())
+++        return false;
+++#else
++     GetLocalName(_name);
+++#endif
++ 
++     return TVPCheckExistentLocalFile(_name);
++ }
++@@ -342,8 +357,21 @@ void tTVPFileMedia::GetLocallyAccessibleName(ttstr &name) {
+      {
+          std::string prefix = "/";
+          prefix += tTJSNarrowStringHolder(ptr).Buf;
+@@ -937,7 +1010,7 @@ index 966d7b9..7771629 100644
+          for(int i = 0; i < prefixPath.size(); ++i) {
+              const std::string &dir = homeDir[i];
+              if(prefix.length() < dir.length())
+-@@ -394,6 +413,12 @@ void tTVPFileMedia::GetLocallyAccessibleName(ttstr &name) {
++@@ -394,6 +422,12 @@ void tTVPFileMedia::GetLocallyAccessibleName(ttstr &name) {
+          }
+      }
+  
+@@ -950,7 +1023,7 @@ index 966d7b9..7771629 100644
+  #endif
+      name = newname;
+  }
+-@@ -496,8 +521,22 @@ bool TVPRemoveFolder(const ttstr &name) {
++@@ -496,8 +530,22 @@ bool TVPRemoveFolder(const ttstr &name) {
+  //---------------------------------------------------------------------------
+  // TVPGetAppPath
+  //---------------------------------------------------------------------------
+@@ -1094,10 +1167,10 @@ index f1f07ee..6563e16 100644
+          return false;
+      }
+ diff --git a/cpp/core/plugin/PluginImpl.cpp b/cpp/core/plugin/PluginImpl.cpp
+-index 601cab8..4e77cc4 100644
++index 601cab8..2a7aca6 100644
+ --- a/cpp/core/plugin/PluginImpl.cpp
+ +++ b/cpp/core/plugin/PluginImpl.cpp
+-@@ -52,7 +52,12 @@ void TVPLoadPlugin(const ttstr &name) {
++@@ -52,9 +52,20 @@ void TVPLoadPlugin(const ttstr &name) {
+          pluginName = "motionplayer.dll";
+  
+      if(TVPLoadInternalPlugin(pluginName)) {
+@@ -1109,8 +1182,16 @@ index 601cab8..4e77cc4 100644
+ +#endif
+      } else {
+          spdlog::error("Loading Plugin: {} Failed", name.AsStdString());
+++#ifdef SHIORIKRKR
+++        // Shiori: the classes and methods the game's DLL would have given, as stand-ins that
+++        // do nothing (Engine/plugins/shiori_plugin_standins.cpp).
+++        extern void TVPShioriPluginStandIns(const ttstr &name);
+++        TVPShioriPluginStandIns(name);
+++#endif
+      }
+-@@ -91,8 +96,21 @@ static void TVPSearchPluginsAt(std::vector<tTVPFoundPlugin> &list,
++ }
++ 
++@@ -91,8 +102,21 @@ static void TVPSearchPluginsAt(std::vector<tTVPFoundPlugin> &list,
+      });
+  }
+  
+@@ -1218,7 +1299,7 @@ index 679ef2e..4fe229b 100644
+          TVPRegisterWaveDecoderCreator(&RIFFWaveDecoderCreator);
+          TVPRegisterWaveDecoderCreator(&vorbisWaveDecoderCreator);
+ diff --git a/cpp/core/sound/win32/WaveImpl.cpp b/cpp/core/sound/win32/WaveImpl.cpp
+-index 337d952..09b3ef6 100644
++index 337d952..0c284a5 100644
+ --- a/cpp/core/sound/win32/WaveImpl.cpp
+ +++ b/cpp/core/sound/win32/WaveImpl.cpp
+ @@ -1514,6 +1514,9 @@ tTVPWaveSoundBufferThread::tTVPWaveSoundBufferThread() :
+@@ -1231,6 +1312,15 @@ index 337d952..09b3ef6 100644
+      SetPriority(ttpNormal);
+      Resume();
+      Event.Set();
++@@ -1534,7 +1537,7 @@ void tTVPWaveSoundBufferThread::UtilWndProc(NativeEvent &ev) {
++ 
++         WndProcToBeCalled = false;
++ 
++-        tjs_int64 tick = TVPGetTickCount();
+++        tjs_int64 tick = TVPGetRealTickCount() /* 口袋软盘: sound keeps real time */;
++ 
++         int nearest_next = TVP_TIMEOFS_INVALID_VALUE;
++ 
+ @@ -1819,7 +1822,7 @@ tTVPWaveSoundBufferDecodeThread::~tTVPWaveSoundBufferDecodeThread() {
+      Running = false;
+      Terminate();
+@@ -1240,6 +1330,68 @@ index 337d952..09b3ef6 100644
+      WaitFor();
+  }
+  //---------------------------------------------------------------------------
++@@ -1828,7 +1831,7 @@ tTVPWaveSoundBufferDecodeThread::~tTVPWaveSoundBufferDecodeThread() {
++ void tTVPWaveSoundBufferDecodeThread::Execute() {
++     while(!GetTerminated()) {
++         // decoder thread main loop
++-        DWORD st = TVPGetTickCount();
+++        DWORD st = TVPGetRealTickCount() /* 口袋软盘: sound keeps real time */;
++         while(Running) {
++             bool wait;
++             DWORD et;
++@@ -1842,7 +1845,7 @@ void tTVPWaveSoundBufferDecodeThread::Execute() {
++                 break;
++ 
++             if(Running) {
++-                et = TVPGetTickCount();
+++                et = TVPGetRealTickCount() /* 口袋软盘: sound keeps real time */;
++                 TVPPushEnvironNoise(&et, sizeof(et));
++                 if(wait) {
++                     // buffer is full; sleep longer
++@@ -2785,7 +2788,7 @@ void tTJSNI_WaveSoundBuffer::ResetLastCheckedDecodePos(DWORD pp) {
++     if(L1BufferDecodeSamplePos[ppb] != -1)
++     {
++         LastCheckedDecodePos = L1BufferDecodeSamplePos[ppb] + ppm / Format.Format.nBlockAlign;
++-        LastCheckedTick = TVPGetTickCount();
+++        LastCheckedTick = TVPGetRealTickCount() /* 口袋软盘: sound keeps real time */;
++     }
++ #else
++     if(!SoundBuffer)
++@@ -2803,7 +2806,7 @@ void tTJSNI_WaveSoundBuffer::ResetLastCheckedDecodePos(DWORD pp) {
++     }
++     if(L1BufferDecodeSamplePos[rblock] != -1) {
++         LastCheckedDecodePos = L1BufferDecodeSamplePos[rblock] + offset;
++-        LastCheckedTick = TVPGetTickCount();
+++        LastCheckedTick = TVPGetRealTickCount() /* 口袋软盘: sound keeps real time */;
++     }
++ #endif
++ }
++@@ -2868,7 +2871,7 @@ tjs_int tTJSNI_WaveSoundBuffer::GetNearestEventStep() {
++     if(LastCheckedDecodePos == -1)
++         ResetLastCheckedDecodePos();
++     tjs_int64 decodepos =
++-        (TVPGetTickCount() - LastCheckedTick) * Frequency / 1000 +
+++        (TVPGetRealTickCount() /* 口袋软盘: sound keeps real time */ - LastCheckedTick) * Frequency / 1000 +
++         LastCheckedDecodePos;
++ 
++     return (tjs_int)((LabelEventQueue[0].Offset - (tjs_int32)decodepos) * 1000 /
++diff --git a/cpp/core/tjs2/tjsInterCodeGen.cpp b/cpp/core/tjs2/tjsInterCodeGen.cpp
++index 0f8c74a..382f89b 100644
++--- a/cpp/core/tjs2/tjsInterCodeGen.cpp
+++++ b/cpp/core/tjs2/tjsInterCodeGen.cpp
++@@ -46,6 +46,12 @@ namespace TJS // following is in the namespace
++ 
++     void parser::error(const std::string &msg) {
++         spdlog::get("tjs2")->critical(msg);
+++        // Counted as a compile error, as KiriKiri's own parser does (its yyerror is _yyerror): the
+++        // script then fails with an exception the game can catch. Only logged, a script with a syntax
+++        // error was run half-compiled, and the engine crashed in it (口袋软盘: 咱的夏天, Scripts.exec).
+++        ttstr text;
+++        for(char c : msg) text += (tjs_char)(unsigned char)c;
+++        _yyerror(text.c_str(), ptr);
++     }
++ 
++     //---------------------------------------------------------------------------
+ diff --git a/cpp/core/tjs2/tjsRegExp.cpp b/cpp/core/tjs2/tjsRegExp.cpp
+ index f71ba61..283d990 100644
+ --- a/cpp/core/tjs2/tjsRegExp.cpp
+@@ -1369,6 +1521,94 @@ index d6bb026..3023a74 100644
+      if(pos == lastpos) {
+          if(pos == std::wstring::npos) {
+              return val;
++diff --git a/cpp/core/utils/TickCount.cpp b/cpp/core/utils/TickCount.cpp
++index 8a1d5ca..c80f5d4 100644
++--- a/cpp/core/utils/TickCount.cpp
+++++ b/cpp/core/utils/TickCount.cpp
++@@ -109,13 +109,62 @@ static tTVPAtExit TVPWatchThreadUninitAtExit(TVP_ATEXIT_PRI_SHUTDOWN,
++ //---------------------------------------------------------------------------
++ // TVPGetTickCount
++ //---------------------------------------------------------------------------
++-tjs_uint64 TVPGetTickCount() {
+++// 口袋软盘: real time, and over it the game's own clock, which runs `PocketSpeed` times as fast from
+++// the moment the speed was last set (the "anchor"); so the clock never jumps when the speed changes.
+++tjs_uint64 TVPGetRealTickCount() {
++     TVPWatchThreadInit();
++ 
++     DWORD curtick = TVPCheckTickOverflow();
++ 
++     return curtick + TVPTickCountBias;
++ }
+++
+++static tTJSCriticalSection PocketClockCS;
+++static double PocketSpeed = 1.0;
+++static bool PocketAnchored = false;
+++static tjs_uint64 PocketAnchorReal = 0, PocketAnchorGame = 0;
+++
+++static tjs_uint64 PocketGameTick(tjs_uint64 real) {
+++    // (call with PocketClockCS held)
+++    if(!PocketAnchored) {
+++        PocketAnchored = true;
+++        PocketAnchorReal = PocketAnchorGame = real;
+++    }
+++    tjs_uint64 passed = real >= PocketAnchorReal ? real - PocketAnchorReal : 0;
+++    return PocketAnchorGame + (tjs_uint64)((double)passed * PocketSpeed);
+++}
+++
+++tjs_uint64 TVPGetTickCount() {
+++    tjs_uint64 real = TVPGetRealTickCount();
+++    tTJSCriticalSectionHolder holder(PocketClockCS);
+++    if(PocketSpeed == 1.0 && !PocketAnchored)
+++        return real; // never sped up: exactly the clock it always was
+++    return PocketGameTick(real);
+++}
+++
+++void TVPSetGameSpeed(double speed) {
+++    if(!(speed >= 0.25)) speed = 0.25;
+++    if(speed > 16.0) speed = 16.0;
+++    tjs_uint64 real = TVPGetRealTickCount();
+++    tTJSCriticalSectionHolder holder(PocketClockCS);
+++    tjs_uint64 game = PocketGameTick(real);
+++    PocketAnchorReal = real;
+++    PocketAnchorGame = game;
+++    PocketSpeed = speed;
+++}
+++
+++tjs_uint32 TVPGameSleepTime(tjs_uint32 game_ms) {
+++    double speed;
+++    {
+++        tTJSCriticalSectionHolder holder(PocketClockCS);
+++        speed = PocketSpeed;
+++    }
+++    if(speed == 1.0 || game_ms == (tjs_uint32)-1) return game_ms;
+++    double real = (double)game_ms / speed;
+++    // Never long: so a change of speed is noticed soon by a thread that is waiting.
+++    if(real > 250.0) real = 250.0;
+++    return real < 1.0 ? 1 : (tjs_uint32)real;
+++}
++ //---------------------------------------------------------------------------
++ 
++ //---------------------------------------------------------------------------
++diff --git a/cpp/core/utils/TickCount.h b/cpp/core/utils/TickCount.h
++index 3595213..5e6ecac 100644
++--- a/cpp/core/utils/TickCount.h
+++++ b/cpp/core/utils/TickCount.h
++@@ -18,6 +18,15 @@ TJS_EXP_FUNC_DEF(tjs_uint64, TVPGetTickCount, ());
++ 
++ extern tjs_uint32 TVPGetRoughTickCount32();
++ 
+++// 口袋软盘 (Pocket Floppy): the game's clock can run faster than the wall clock (the speed button).
+++// TVPGetTickCount() is that clock: scripts, timers, transitions and movers all read it. Sound and
+++// movies keep real time: they read TVPGetRealTickCount() (or the 32-bit rough count, which is left alone).
+++extern tjs_uint64 TVPGetRealTickCount();
+++// 1.0 is normal speed. The game's clock goes on from where it is, without a jump.
+++extern void TVPSetGameSpeed(double speed);
+++// How long to really sleep, in ms, for that many ms of the game's clock to pass.
+++extern tjs_uint32 TVPGameSleepTime(tjs_uint32 game_ms);
+++
++ extern void TVPStartTickCount();
++ // this must be called before TVPGetTickCount(), in main thread.
++ // this function can be called more than one time.
+ diff --git a/cpp/core/utils/win32/ThreadImpl.cpp b/cpp/core/utils/win32/ThreadImpl.cpp
+ index afc1493..82c3759 100644
+ --- a/cpp/core/utils/win32/ThreadImpl.cpp
+@@ -1486,6 +1726,20 @@ index 10850e9..2ea7786 100644
+  
+  public:
+      void Set();
++diff --git a/cpp/core/utils/win32/TimerImpl.cpp b/cpp/core/utils/win32/TimerImpl.cpp
++index b68eafa..9cb61cb 100644
++--- a/cpp/core/utils/win32/TimerImpl.cpp
+++++ b/cpp/core/utils/win32/TimerImpl.cpp
++@@ -191,7 +191,8 @@ void tTVPTimerThread::Execute() {
++         if(sleeptime != INFINITE && sleeptime < TVP_LEAST_TIMER_INTERVAL)
++             sleeptime = TVP_LEAST_TIMER_INTERVAL;
++ 
++-        Event.WaitFor(sleeptime); // wait until sleeptime is elapsed
+++        // 口袋软盘: `sleeptime` is in the game's clock, which may be running fast.
+++        Event.WaitFor(TVPGameSleepTime(sleeptime)); // wait until sleeptime is elapsed
++                                   // or Event->SetEvent() is executed.
++     }
++ }
+ diff --git a/cpp/core/visual/FontImpl.cpp b/cpp/core/visual/FontImpl.cpp
+ index 514308b..7902c63 100644
+ --- a/cpp/core/visual/FontImpl.cpp
+@@ -2402,10 +2656,19 @@ index 5feb515..085f59b 100644
+          for(int i = 0; i < textures.size(); ++i) {
+              textures[i].first->GetScanLineForRead(
+ diff --git a/cpp/core/visual/TransIntf.cpp b/cpp/core/visual/TransIntf.cpp
+-index 08e41a6..f8b6a9d 100644
++index 08e41a6..65b0d0d 100644
+ --- a/cpp/core/visual/TransIntf.cpp
+ +++ b/cpp/core/visual/TransIntf.cpp
+-@@ -222,7 +222,7 @@ tjs_error tTVPScanLineProviderForBaseBitmap::GetHeight(/*in*/ tjs_int *height) {
++@@ -21,6 +21,8 @@
++ #include "DebugIntf.h"
++ #include "RenderManager.h"
++ #include "Platform.h"
+++#include <set>
+++#include <string>
++ 
++ // #define TVP_TRANS_SHOW_FPS
++ 
++@@ -222,7 +224,7 @@ tjs_error tTVPScanLineProviderForBaseBitmap::GetHeight(/*in*/ tjs_int *height) {
+          *height = Bitmap->GetHeight();
+      return TJS_S_OK;
+  }
+@@ -2414,7 +2677,36 @@ index 08e41a6..f8b6a9d 100644
+  //---------------------------------------------------------------------------
+  tjs_error
+  	tTVPScanLineProviderForBaseBitmap::GetPixelFormat(/*out*/tjs_int *bpp)
+-@@ -817,8 +817,19 @@ public:
++@@ -330,6 +332,20 @@ iTVPTransHandlerProvider *TVPFindTransHandlerProvider(const ttstr &name) {
++     tTVPTransHandlerProviderHolder *holder =
++         TVPTransHandlerProviders.Find(name);
++     if(!holder) {
+++#ifdef SHIORIKRKR
+++        // Shiori: a transition of a plug-in the engine lacks (extNagano.dll's blurfade, zoom1,
+++        // 3duniversal...) plays as the nearest built-in one, noted in the log, not in a dialog
+++        // over the game. One with a rule image keeps it (universal); the others cross-fade.
+++        ttstr lower = name;
+++        lower.ToLowerCase();
+++        const bool ruled = std::u16string(lower.c_str()).find(u"universal") != std::u16string::npos;
+++        holder = TVPTransHandlerProviders.Find(ruled ? TJS_W("universal") : TJS_W("crossfade"));
+++        if(!holder) holder = TVPTransHandlerProviders.Find(TJS_W("crossfade"));
+++        static std::set<std::u16string> noted;
+++        if(noted.insert(std::u16string(name.c_str())).second)
+++            TVPAddLog(ttstr(TJS_W("pocket: transition \"")) + name + TJS_W("\" isn't built in; played as ") +
+++                      (ruled ? TJS_W("universal") : TJS_W("crossfade")));
+++#else
++         static bool showed = false;
++         if(!showed) {
++             TVPShowSimpleMessageBox(
++@@ -338,6 +354,7 @@ iTVPTransHandlerProvider *TVPFindTransHandlerProvider(const ttstr &name) {
++             showed = true;
++         }
++         holder = TVPTransHandlerProviders.Find(TJS_W("crossfade"));
+++#endif
++     }
++ 
++     iTVPTransHandlerProvider *pro = holder->GetObjectNoAddRef();
++@@ -817,8 +834,19 @@ public:
+  
+          iTVPScanLineProvider *scpro;
+          er = imagepro->LoadImage(rulename, 8, 0x02ffffff, src1w, src1h, &scpro);
+diff --git a/Sources/CKiriKit/include/shiorikrkr.h b/Sources/CKiriKit/include/shiorikrkr.h
+index c27258e..e19bd0e 100644
+--- a/Sources/CKiriKit/include/shiorikrkr.h
++++ b/Sources/CKiriKit/include/shiorikrkr.h
+@@ -185,6 +185,10 @@ int shiorikrkr_eval(const char *expression, char *out, uint32_t capacity);
+  * a BMP at path. Returns 0 on success. For tests and the Mac harness. */
+ int shiorikrkr_capture(const char *path);
+ 
++/* How fast the game's clock runs: 1 is normal, 2 twice as fast, and so on (0.25 to 16). Scripts'
++ * waits, timers, transitions and movers follow it; sound and movies keep real time. */
++void shiorikrkr_set_speed(double speed);
++
+ /* Ends the game: the engine's exit handlers, then audio. */
+ void shiorikrkr_stop(void);
+ 
+diff --git a/Engine/plugins/shiori_layerexmovie.cpp b/Engine/plugins/shiori_layerexmovie.cpp
+new file mode 100644
+index 0000000..74a4a3a
+--- /dev/null
++++ b/Engine/plugins/shiori_layerexmovie.cpp
+@@ -0,0 +1,106 @@
++/* This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
++ * If a copy of the MPL was not distributed with this file, You can obtain one at
++ * https://mozilla.org/MPL/2.0/. */
++
++// layerExMovie.dll: a movie played into a layer (Layer.openMovie / startMovie / stopMovie /
++// isPlayingMovie, and the layer's onStartMovie / onUpdateMovie / onStopMovie). Here it is the
++// engine's own VideoOverlay in layer mode (shiorikrkr_movie.cpp's FFmpeg player) drawing into
++// the layer; a movie "with alpha" carries its alpha in its right half, which layerExBTOA's
++// copyRightBlueToLeftAlpha turns into the layer's alpha after each frame, as that plug-in's
++// readme describes. Written from the methods' names and the plug-in's documented behaviour.
++#include "tjsCommHead.h"
++#include "ScriptMgnIntf.h"
++#include <ncbind.hpp>
++
++#include <vector>
++
++namespace {
++
++const tjs_char *kLayerMovieScript = TJS_W(
++    "class PocketLayerMovie extends VideoOverlay {\n"
++    " var target, alphaMovie = false, playingMovie = false;\n"
++    " function PocketLayerMovie(layer) { super.VideoOverlay(layer.window); target = layer; }\n"
++    " function finalize() { try { super.close(); } catch (e) {} super.finalize(...); }\n"
++    " function openMovie(file, alpha) {\n"
++    "  try { super.stop(); super.close(); } catch (e) {}\n"
++    "  playingMovie = false;\n"
++    "  alphaMovie = alpha ? true : false;\n"
++    "  if (alphaMovie && typeof global.Layer.copyRightBlueToLeftAlpha == 'undefined') Plugins.link('layerExBTOA.dll');\n"
++    "  mode = vomLayer;\n"
++    "  layer1 = target;\n"
++    "  super.open(file);\n"
++    "  try { target.type = alphaMovie ? ltAlpha : ltOpaque; } catch (e) {}\n"
++    "  try { var w = originalWidth, h = originalHeight; if (w > 0 && h > 0) target.setSize(alphaMovie ? w \\ 2 : w, h); } catch (e) {}\n"
++    " }\n"
++    " function startMovie(repeat) {\n"
++    "  if (!isvalid target) return;\n"
++    "  loop = repeat ? true : false;\n"
++    "  super.play();\n"
++    "  playingMovie = true;\n"
++    "  if (typeof target.onStartMovie != 'undefined') target.onStartMovie();\n"
++    " }\n"
++    " function stopMovie() {\n"
++    "  var was = playingMovie;\n"
++    "  playingMovie = false;\n"
++    "  try { super.stop(); } catch (e) {}\n"
++    "  if (was && isvalid target && typeof target.onStopMovie != 'undefined') target.onStopMovie();\n"
++    " }\n"
++    " function onFrameUpdate(frame) {\n"
++    "  if (!isvalid target) return;\n"
++    "  if (alphaMovie && typeof global.Layer.copyRightBlueToLeftAlpha != 'undefined') {\n"
++    "   target.width = target.imageWidth \\ 2;\n"
++    "   (global.Layer.copyRightBlueToLeftAlpha incontextof target)();\n"
++    "  }\n"
++    "  if (typeof target.onUpdateMovie != 'undefined') target.onUpdateMovie();\n"
++    " }\n"
++    " function onStatusChanged(status) { if (status == 'stop' && playingMovie && !loop) stopMovie(); }\n"
++    "}\n"
++    "function PocketLayerMovieCall(layer, verb, a, b) {\n"
++    " var m = typeof layer.pocketLayerMovie != 'undefined' ? layer.pocketLayerMovie : void;\n"
++    " if (m !== void && !isvalid m) m = void;\n"
++    " if (verb == 'isPlayingMovie') return m !== void && m.playingMovie;\n"
++    " if (verb == 'stopMovie') { if (m !== void) m.stopMovie(); return; }\n"
++    " if (m === void) m = layer.pocketLayerMovie = new PocketLayerMovie(layer);\n"
++    " if (verb == 'openMovie') m.openMovie(a, b);\n"
++    " else if (verb == 'startMovie') m.startMovie(a);\n"
++    "}\n");
++
++// Run when the game links the DLL; again whenever the game's script engine lacks it (an
++// in-process restart gives the next game a new one).
++void linkLayerMovie() { TVPExecuteScript(ttstr(kLayerMovieScript)); }
++
++tjs_error forward(const tjs_char *verb, tTJSVariant *result, tjs_int numparams, tTJSVariant **param, iTJSDispatch2 *layer) {
++    if (!layer) return TJS_E_NATIVECLASSCRASH;
++    iTJSDispatch2 *global = TVPGetScriptDispatch();
++    if (!global) return TJS_E_FAIL;
++    tTJSVariant call;
++    tjs_error hr = global->PropGet(TJS_MEMBERMUSTEXIST, TJS_W("PocketLayerMovieCall"), nullptr, &call, global);
++    if (TJS_FAILED(hr) || call.Type() != tvtObject) {
++        linkLayerMovie();
++        hr = global->PropGet(TJS_MEMBERMUSTEXIST, TJS_W("PocketLayerMovieCall"), nullptr, &call, global);
++    }
++    global->Release();
++    if (TJS_FAILED(hr) || call.Type() != tvtObject) return TJS_E_FAIL;
++    std::vector<tTJSVariant> values;
++    values.emplace_back(layer, layer);
++    values.emplace_back(ttstr(verb));
++    for (tjs_int i = 0; i < numparams && i < 2; i++) values.push_back(*param[i]);
++    std::vector<tTJSVariant *> pointers;
++    for (tTJSVariant &value : values) pointers.push_back(&value);
++    tTJSVariantClosure closure = call.AsObjectClosureNoAddRef();
++    return closure.FuncCall(0, nullptr, nullptr, result, tjs_int(pointers.size()), pointers.data(), nullptr);
++}
++
++tjs_error openMovie(tTJSVariant *r, tjs_int n, tTJSVariant **p, iTJSDispatch2 *o) { return forward(TJS_W("openMovie"), r, n, p, o); }
++tjs_error startMovie(tTJSVariant *r, tjs_int n, tTJSVariant **p, iTJSDispatch2 *o) { return forward(TJS_W("startMovie"), r, n, p, o); }
++tjs_error stopMovie(tTJSVariant *r, tjs_int n, tTJSVariant **p, iTJSDispatch2 *o) { return forward(TJS_W("stopMovie"), r, n, p, o); }
++tjs_error isPlayingMovie(tTJSVariant *r, tjs_int n, tTJSVariant **p, iTJSDispatch2 *o) { return forward(TJS_W("isPlayingMovie"), r, n, p, o); }
++
++} // namespace
++
++#define NCB_MODULE_NAME TJS_W("layerExMovie.dll")
++NCB_ATTACH_FUNCTION(openMovie, Layer, openMovie);
++NCB_ATTACH_FUNCTION(startMovie, Layer, startMovie);
++NCB_ATTACH_FUNCTION(stopMovie, Layer, stopMovie);
++NCB_ATTACH_FUNCTION(isPlayingMovie, Layer, isPlayingMovie);
++NCB_POST_REGIST_CALLBACK(linkLayerMovie);
+diff --git a/Engine/plugins/shiori_plugin_standins.cpp b/Engine/plugins/shiori_plugin_standins.cpp
+new file mode 100644
+index 0000000..6aa5de2
+--- /dev/null
++++ b/Engine/plugins/shiori_plugin_standins.cpp
+@@ -0,0 +1,214 @@
++/* This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
++ * If a copy of the MPL was not distributed with this file, You can obtain one at
++ * https://mozilla.org/MPL/2.0/. */
++
++// Stand-ins for a Windows plug-in the engine doesn't have, put in place the moment the game links
++// it (PluginImpl.cpp's TVPLoadPlugin, when no built-in answers the name). Linking a missing DLL
++// isn't an error in KiriKiri, so the game goes on and stops only later, where its scripts first
++// use what the plug-in should have given ("can play a while, then nothing responds").
++//
++// The DLL itself is read from the game (its folder or its archives) but never run: a KiriKiri
++// plug-in names its classes and methods to the engine as UTF-16 strings of their own
++// (ncbind's TJS_W("drawText")), so those strings tell what to stand in for. A name with a capital
++// is a class: one the game hasn't got becomes a class whose methods do nothing; one that exists
++// (Layer, Window...; never Array or Dictionary, which every new one would copy) is what the plug-in adds methods to, and it gets the missing ones as
++// methods that do nothing, which every instance made afterwards has. Nothing that exists is
++// replaced. What still fails is skipped by the host's tag guard.
++#include "tjsCommHead.h"
++#include "DebugIntf.h"
++#include "ScriptMgnIntf.h"
++#include "StorageIntf.h"
++#include "tjsNative.h"
++
++#include <cstdint>
++#include <cstring>
++#include <set>
++#include <string>
++#include <vector>
++
++namespace {
++
++/// UTF-16LE strings in data that are, all of them, one TJS name (3 to 40 letters, digits or _,
++/// starting with a letter) between two NUL characters: the names a plug-in registers. Sentences
++/// ("Invalid instance type.") are left out, so their words aren't taken for classes.
++std::vector<std::string> registeredNames(const std::vector<uint8_t> &data) {
++    std::vector<std::string> names;
++    std::set<std::string> seen;
++    const size_t n = data.size() & ~size_t(1);
++    size_t i = 0;
++    while (i + 1 < n) {
++        // a string starts after a NUL character (or at the start)
++        if (i >= 2 && (data[i - 2] != 0 || data[i - 1] != 0)) { i += 2; continue; }
++        std::string name;
++        size_t j = i;
++        bool ok = true;
++        while (j + 1 < n) {
++            const uint8_t low = data[j], high = data[j + 1];
++            if (low == 0 && high == 0) break;
++            const bool letter = (low >= 'A' && low <= 'Z') || (low >= 'a' && low <= 'z');
++            const bool part = letter || (low >= '0' && low <= '9') || low == '_';
++            if (high != 0 || !part || (name.empty() && !letter) || name.size() >= 40) { ok = false; break; }
++            name.push_back(char(low));
++            j += 2;
++        }
++        if (ok && j + 1 < n && name.size() >= 3 && seen.insert(name).second) names.push_back(name);
++        i = (ok && !name.empty()) ? j + 2 : i + 2;
++    }
++    return names;
++}
++
++/// Windows' own functions (GetTickCount, CreateFileW...), named in a plug-in too: not its classes.
++bool windowsCall(const std::string &name) {
++    static const char *prefixes[] = {"Get", "Set", "Create", "Delete", "Load", "Free", "Find", "Reg", "Open", "Close",
++                                     "Read", "Write", "Query", "Is", "Post", "Send", "Show", "Destroy", "Enum",
++                                     "Message", "Wide", "Multi", "Virtual", "Heap", "Global", "Local", "Init"};
++    for (const char *prefix : prefixes) {
++        const size_t len = strlen(prefix);
++        if (name.size() > len && name.compare(0, len, prefix) == 0 && name[len] >= 'A' && name[len] <= 'Z') return true;
++    }
++    const size_t last = name.size() - 1;
++    if ((name[last] == 'W' || name[last] == 'A') && last > 0 && name[last - 1] >= 'a' && name[last - 1] <= 'z') return true;
++    return false;
++}
++
++bool allCaps(const std::string &name) {
++    for (char c : name) if (c >= 'a' && c <= 'z') return false;
++    return true;
++}
++
++/// TJS's words and what every object has: never a stand-in member.
++const std::set<std::string> &reserved() {
++    static const std::set<std::string> words = {
++        "break", "continue", "const", "catch", "class", "case", "debugger", "default", "delete", "do", "extends",
++        "export", "enum", "else", "function", "finally", "false", "for", "global", "getter", "goto", "incontextof",
++        "invalidate", "instanceof", "isvalid", "import", "int", "in", "if", "null", "new", "octet", "protected",
++        "property", "private", "public", "return", "real", "synchronized", "switch", "static", "setter", "string",
++        "super", "typeof", "throw", "this", "true", "try", "void", "var", "while", "with", "finalize", "prototype",
++        "constructor", "count", "main", "kernel", "user", "advapi", "shell", "ole", "msvcrt", "dll", "exe"};
++    return words;
++}
++
++/// Names a plug-in mentions that aren't classes it gives: TJS's and ncbind's own words, and its version resource's.
++const std::set<std::string> &notClasses() {
++    static const std::set<std::string> words = {
++        "Function", "Property", "Class", "Global", "Dispatch", "Object", "String", "Array", "Dictionary", "Octet",
++        "Real", "Integer", "Void", "Math", "RegExp", "Date", "Exception", "Debug", "Scripts", "Storages", "Plugins",
++        "System", "Timer", "AsyncTrigger", "NativeClassInstance", "SubClass", "Constructor", "Adaptor", "Regist",
++        "Invalid", "Already", "Multiple", "Require", "Unknown", "Error", "Kernel", "User", "Microsoft", "Windows",
++        "Visual", "Copyright", "Version", "Default", "Normal", "Unicode", "Shift_JIS", "Arial", "Tahoma",
++        // the DLL's version resource
++        "StringFileInfo", "VarFileInfo", "Translation", "CompanyName", "FileDescription", "FileVersion", "InternalName", "LegalCopyright", "LegalTrademarks", "OriginalFilename", "ProductName", "ProductVersion", "Comments", "PrivateBuild", "SpecialBuild"};
++    return words;
++}
++
++/// Existing classes a plug-in may add methods to (ncbind's NCB_ATTACH_CLASS / NCB_ATTACH_FUNCTION).
++const std::set<std::string> &attachTargets() {
++    static const std::set<std::string> classes = {"Layer", "Window", "System", "Storages", "Scripts", "Debug",
++                                                  "WaveSoundBuffer", "VideoOverlay", "Font", "MenuItem", "Pad",
++                                                  "KAGParser", "Clipboard"};
++    return classes;
++}
++
++tjs_error doNothing(tTJSVariant *result, tjs_int, tTJSVariant **, iTJSDispatch2 *) {
++    if (result) result->Clear();
++    return TJS_S_OK;
++}
++
++bool readStorage(const ttstr &name, std::vector<uint8_t> &out) {
++    try {
++        // in the archives or a folder on the auto path, or loose beside the game's program (where
++        // Windows looks for a DLL first)
++        ttstr placed = TVPGetPlacedPath(name);
++        if (placed.IsEmpty()) placed = TVPGetPlacedPath(TVPExtractStorageName(name));
++        if (placed.IsEmpty()) {
++            const ttstr beside = TVPGetAppPath() + name;
++            if (TVPIsExistentStorageNoSearch(beside)) placed = beside;
++        }
++        if (placed.IsEmpty()) return false;
++        tTJSBinaryStream *stream = TVPCreateStream(placed, TJS_BS_READ);
++        if (!stream) return false;
++        const tjs_uint64 size = stream->GetSize();
++        if (size == 0 || size > 16 * 1024 * 1024) { delete stream; return false; }
++        out.resize(size_t(size));
++        stream->ReadBuffer(out.data(), tjs_uint(size));
++        delete stream;
++        return true;
++    } catch (...) {
++        return false;
++    }
++}
++
++bool globalHas(iTJSDispatch2 *global, const std::string &name, tTJSVariant *value = nullptr) {
++    tTJSVariant v;
++    const ttstr key(name.c_str());
++    if (TJS_FAILED(global->PropGet(TJS_MEMBERMUSTEXIST, key.c_str(), nullptr, &v, global))) return false;
++    if (v.Type() == tvtVoid) return false;
++    if (value) *value = v;
++    return true;
++}
++
++} // namespace
++
++void TVPShioriPluginStandIns(const ttstr &name) {
++    std::vector<uint8_t> data;
++    if (!readStorage(name, data)) return;
++    iTJSDispatch2 *global = TVPGetScriptDispatch();
++    if (!global) return;
++
++    std::vector<std::string> classes, members;
++    for (const std::string &word : registeredNames(data)) {
++        if (word[0] >= 'A' && word[0] <= 'Z') {
++            if (!allCaps(word) && !windowsCall(word) && !notClasses().count(word)) classes.push_back(word);
++            else if (attachTargets().count(word)) classes.push_back(word);
++        } else if (!reserved().count(word)) {
++            members.push_back(word);
++        }
++    }
++    if (members.size() > 200) members.resize(200);
++
++    std::string made, attached;
++    int defined = 0, added = 0;
++    for (const std::string &cls : classes) {
++        tTJSVariant existing;
++        if (globalHas(global, cls, &existing)) {
++            // a class the plug-in adds to: the members it lacks, as methods that do nothing
++            if (!attachTargets().count(cls) || existing.Type() != tvtObject) continue;
++            iTJSDispatch2 *target = existing.AsObjectNoAddRef();
++            if (!target) continue;
++            int here = 0;
++            for (const std::string &member : members) {
++                const ttstr key(member.c_str());
++                tTJSVariant v;
++                if (TJS_SUCCEEDED(target->PropGet(TJS_MEMBERMUSTEXIST | TJS_IGNOREPROP, key.c_str(), nullptr, &v, target))) continue;
++                iTJSDispatch2 *method = TJSCreateNativeClassMethod(doNothing);
++                tTJSVariant value(method, nullptr); // no this: each new instance becomes it
++                method->Release();
++                if (TJS_SUCCEEDED(target->PropSet(TJS_MEMBERENSURE, key.c_str(), nullptr, &value, target))) here++;
++            }
++            if (here) { added += here; attached += (attached.empty() ? "" : ", ") + cls + " +" + std::to_string(here); }
++            continue;
++        }
++        if (attachTargets().count(cls)) continue;
++        // a class of the game's own scripts (KAGEnvironment.tjs...): it defines it itself, maybe
++        // only when it finds it undefined
++        try { if (TVPIsExistentStorage(ttstr((cls + ".tjs").c_str()))) continue; } catch (...) {}
++        std::string body = "class " + cls + " { function " + cls + "() {} ";
++        for (const std::string &member : members)
++            if (member != cls) body += "function " + member + "() { return void; } ";
++        body += "}";
++        try {
++            TVPExecuteScript(ttstr(body.c_str()));
++            defined++;
++            made += (made.empty() ? "" : ", ") + cls;
++        } catch (...) {
++            TVPAddLog(ttstr(TJS_W("pocket: stand-in ")) + ttstr(cls.c_str()) + TJS_W(" could not be made"));
++        }
++    }
++    global->Release();
++
++    ttstr line = ttstr(TJS_W("pocket: plug-in stand-ins for ")) + name + TJS_W(": ");
++    if (defined) line += ttstr(TJS_W("classes ")) + ttstr(made.c_str());
++    if (added) line += ttstr(defined ? TJS_W("; ") : TJS_W("")) + ttstr(TJS_W("methods on ")) + ttstr(attached.c_str());
++    if (!defined && !added) line += TJS_W("nothing to stand in for");
++    TVPAddLog(line);
++}

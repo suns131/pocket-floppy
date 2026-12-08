@@ -14,7 +14,8 @@ typedef void (*ons_log_fn)(const char *line);
 
 /// Starts the game in `game_dir` (the folder with nscript.dat or 0.txt), showing it in `layer` (a CALayer).
 /// `font` is used when the game has no default.ttf of its own. Returns 0 when started.
-int ons_host_start(const char *game_dir, const char *save_dir, const char *font, void *layer, ons_log_fn log);
+/// `encoding`: 0 worked out from the script, 1 Shift-JIS, 2 GBK.
+int ons_host_start(const char *game_dir, const char *save_dir, const char *font, int encoding, void *layer, ons_log_fn log);
 /// 1 when the engine can open this font file (some system fonts are in forms it does not read).
 int ons_host_font_ok(const char *path);
 /// 1 Shift-JIS, 2 GBK: what the game's script looks like (to pick a font before starting).
@@ -23,6 +24,8 @@ int ons_host_encoding(const char *game_dir);
 void ons_host_mouse(double x, double y, int button, int pressed);
 void ons_host_key(int sdl_keycode, int pressed);
 void ons_host_wheel(int notches);
+/* How many times as fast the game's clock runs: 1 (normal) to 8. */
+void ons_host_set_speed(int times);
 /// 1 while the game runs; 0 once it has ended (by itself, or because it could not go on).
 int ons_host_running(void);
 /// How the game ended (0: its own "end"), and the last thing the engine said when it could not go on.

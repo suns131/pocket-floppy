@@ -179,6 +179,7 @@ extern "C" int pocket_ons_start(const char *dir, const char *saves, const char *
     game_dir = dir; save_dir = saves ? saves : dir; font_file = font ? font : "";
     wanted_encoding = encoding;
     quit_wanted = 0;
+    pocket_ons_set_speed(1);          // every game starts at normal speed
     running = 1;
     pthread_attr_t attributes;
     pthread_attr_init(&attributes);
@@ -187,6 +188,41 @@ extern "C" int pocket_ons_start(const char *dir, const char *saves, const char *
     pthread_attr_destroy(&attributes);
     if (failed) running = 0;
     return failed;
+}
+
+// ---- The game's clock ----
+// What the engine reads as SDL_GetTicks (see pocket_prefix.h). At speed 1 it is SDL's own count; a change of
+// speed carries on from the count as it is, so the engine's time never goes back.
+static pthread_mutex_t clock_lock = PTHREAD_MUTEX_INITIALIZER;
+static Uint32 clock_real_base = 0, clock_game_base = 0;
+static int clock_started = 0, clock_speed = 1;
+
+extern "C" Uint32 pocket_ons_ticks(void) {
+    pthread_mutex_lock(&clock_lock);
+    Uint32 real = SDL_GetTicks();
+    if (!clock_started) { clock_started = 1; clock_real_base = real; clock_game_base = real; }
+    Uint32 now = clock_game_base + (real - clock_real_base) * (Uint32)clock_speed;
+    pthread_mutex_unlock(&clock_lock);
+    return now;
+}
+
+extern "C" Uint32 pocket_ons_wait(Uint32 milliseconds) {
+    int speed = clock_speed;
+    if (speed <= 1 || milliseconds == 0) return milliseconds;
+    Uint32 shorter = milliseconds / (Uint32)speed;
+    return shorter > 0 ? shorter : 1;
+}
+
+extern "C" void pocket_ons_set_speed(int times) {
+    if (times < 1) times = 1;
+    if (times > 8) times = 8;
+    pthread_mutex_lock(&clock_lock);
+    Uint32 real = SDL_GetTicks();
+    if (!clock_started) { clock_started = 1; clock_real_base = real; clock_game_base = real; }
+    clock_game_base = clock_game_base + (real - clock_real_base) * (Uint32)clock_speed;
+    clock_real_base = real;
+    clock_speed = times;
+    pthread_mutex_unlock(&clock_lock);
 }
 
 extern "C" int pocket_ons_running(void) { return running; }

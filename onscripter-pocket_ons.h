@@ -21,6 +21,8 @@ int pocket_ons_start(const char *game_dir, const char *save_dir, const char *fon
 void pocket_ons_mouse(int x, int y, int button, int pressed);
 void pocket_ons_key(int sdl_keycode, int pressed);
 void pocket_ons_wheel(int notches);
+/* How many times as fast the game's clock runs: 1 (normal) to 8. Sound is not sped up. */
+void pocket_ons_set_speed(int times);
 /* Asks the game to end; `ended` follows. */
 void pocket_ons_quit(void);
 int pocket_ons_running(void);

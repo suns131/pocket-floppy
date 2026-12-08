@@ -1,0 +1,16 @@
+--- liblcf-0.8.1/CMakeLists.txt.orig	2026-11-16 11:26:51
++++ liblcf-0.8.1/CMakeLists.txt	2026-11-16 11:26:51
+@@ -371,7 +371,12 @@
+ 
+ # icu
+ set(LCF_SUPPORT_ICU 0)
+-if(LIBLCF_WITH_ICU)
++if(LIBLCF_WITH_ICU AND POCKET_ICU_SHIM)
++	# Pocket Floppy: the system's own ICU (libicucore), declared by a small header of our own.
++	target_include_directories(lcf PRIVATE ${POCKET_ICU_SHIM})
++	target_link_libraries(lcf "-licucore")
++	set(LCF_SUPPORT_ICU 1)
++elseif(LIBLCF_WITH_ICU)
+ 	find_package(ICU COMPONENTS i18n uc data)
+ 	if(ICU_FOUND)
+ 		target_link_libraries(lcf ICU::i18n ICU::uc ICU::data)

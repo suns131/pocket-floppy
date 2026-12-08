@@ -1,0 +1,15 @@
+--- easyrpg-player-0.8.1.1/src/platform/libretro/ui.cpp.orig	2026-11-16 11:37:48
++++ easyrpg-player-0.8.1.1/src/platform/libretro/ui.cpp	2026-11-16 11:37:48
+@@ -342,6 +342,12 @@
+ 	Player::exit_flag = false;
+ 	LibretroUi::player_exit_called = false;
+ 	std::vector<std::string> args;
++
++	// Pocket Floppy: the saves go to the folder the front end keeps for them, not into the game's own folder.
++	const char* save_dir = nullptr;
++	if (LibretroUi::environ_cb(RETRO_ENVIRONMENT_GET_SAVE_DIRECTORY, &save_dir) && save_dir && *save_dir) {
++		args = {"easyrpg-player", "--save-path", save_dir};
++	}
+ 
+ 	Player::Init(args);
+ 
