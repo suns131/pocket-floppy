@@ -1,0 +1,27 @@
+name: 想玩的游戏 · A game I want to play
+description: 还不支持的游戏或引擎 · A game or engine that isn't supported yet
+title: "[想玩] "
+labels: ["enhancement"]
+body:
+  - type: input
+    id: game
+    attributes:
+      label: 游戏名称 · Game
+    validations:
+      required: true
+  - type: input
+    id: link
+    attributes:
+      label: 发行页或商店链接 · Store or release page
+  - type: input
+    id: engine
+    attributes:
+      label: 引擎（知道的话）· Engine (if you know it)
+      description: 导入时口袋软盘显示的提示也可以贴上来 · The message Pocket Floppy showed when importing helps too
+  - type: textarea
+    id: note
+    attributes:
+      label: 补充 · Anything else
+  - type: markdown
+    attributes:
+      value: 口袋软盘不提供游戏下载，也不会解开作者加的密。请不要上传游戏本体或任何游戏文件。 · Pocket Floppy offers no downloads and does not undo a game's protection. Please don't upload the game or any of its files.
