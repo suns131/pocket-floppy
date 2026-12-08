@@ -1,6 +1,6 @@
 # 开源组件与源码 · Open-source components and source
 
-更新：2026-12-09。口袋软盘用到下面这些开源引擎。按各自授权的要求，这里公开口袋软盘对它们做的全部改动，以及重新构建所需的脚本。
+更新：2026-12-09（下午补 ArtemisKit 的 Interpreter.swift）。口袋软盘用到下面这些开源引擎。按各自授权的要求，这里公开口袋软盘对它们做的全部改动，以及重新构建所需的脚本。
 Updated 2026-12-09. Pocket Floppy uses the open-source engines below. As their licences require, every change Pocket Floppy makes to them is published here, with the scripts used to build them.
 
 ## 改过的组件 · Components with changes
@@ -12,7 +12,7 @@ Updated 2026-12-09. Pocket Floppy uses the open-source engines below. As their l
 | liblcf 0.8.1 | MIT | https://easyrpg.org, release tarball `liblcf-0.8.1` | [liblcf-system-icu.patch](liblcf-system-icu.patch) |
 | ONScripter-jh (NScripter) | GPL 2.0 or later | https://github.com/jh10001/ONScripter-jh, branch `master` (2022-08) | [onscripter-pocket.patch](onscripter-pocket.patch) and the `onscripter-*` files (see below) |
 | KiriKit / krkr2 / krkrsdl3 plugins (KiriKiri) | MPL 2.0 (krkr2 parts: their own licences) | https://github.com/OWCramer/KiriKit, commit `c1393f7` | [KiriKit-pocket.patch](KiriKit-pocket.patch) (`git apply` on `c1393f7`) |
-| ArtemisKit (Artemis Engine) | MPL 2.0 | https://github.com/OWCramer/ArtemisKit, commit `2c626b3` | [ArtemisKit-Package.swift](ArtemisKit-Package.swift) (its `Package.swift`), [ArtemisKit-POCKET.md](ArtemisKit-POCKET.md) |
+| ArtemisKit (Artemis Engine) | MPL 2.0 | https://github.com/OWCramer/ArtemisKit, commit `2c626b3` | [ArtemisKit-Package.swift](ArtemisKit-Package.swift) (its `Package.swift`), [ArtemisKit-Interpreter.swift](ArtemisKit-Interpreter.swift) (the whole changed `Sources/ArtemisKit/Interpreter.swift`), [ArtemisKit-POCKET.md](ArtemisKit-POCKET.md) |
 | Shiori's Artemis screen | MPL 2.0 | https://github.com/OWCramer/shiori, `App/Sources/Engines` | the whole changed files: [shiori-ArtemisAudio.swift](shiori-ArtemisAudio.swift), [shiori-ArtemisAudioEngine.swift](shiori-ArtemisAudioEngine.swift), [shiori-ArtemisGameController.swift](shiori-ArtemisGameController.swift) |
 | CatSystemKit (E-mote renderer) | MPL 2.0 | https://github.com/OWCramer/CatSystemKit | used as built into KiriKit; changes, if any, are in the KiriKit patch |
 
@@ -23,7 +23,7 @@ All files sit at the top level; the prefix tells where each belongs in the build
 
 - `onscripter-X` → ONScripter build's `pocket/X` (`onscripter-ons_host.*` are the app's side)
 - `easyrpg-build.sh`, `easyrpg-mkfw.sh`, `easyrpg-mpg123_log.c` → `pocket/` of the EasyRPG build; `easyrpg-icu-shim-pocket_icu.m` → `pocket/icu-shim/pocket_icu.m`; `easyrpg-icu-shim-unicode-X.h` → `pocket/icu-shim/unicode/X.h` (stand-ins for the ICU calls Apple does not let an app make)
-- `shiori-X.swift` → the whole changed Shiori file; `ArtemisKit-Package.swift` → ArtemisKit's `Package.swift`
+- `shiori-X.swift` → the whole changed Shiori file; `ArtemisKit-Package.swift` → ArtemisKit's `Package.swift`; `ArtemisKit-Interpreter.swift` → `Sources/ArtemisKit/Interpreter.swift`
 - `lgpl-ffmpeg-build.sh`, `lgpl-pocketmedia-build.sh` → FFmpeg and the media framework built on it
 
 ## LGPL 组件与重新链接 · LGPL components and relinking
