@@ -1,0 +1,37 @@
+name: 游戏跑不起来 · A game doesn't run
+description: 游戏能导入，但打不开、卡住、闪退或画面声音不对 · The game imports but won't start, freezes, crashes or looks/sounds wrong
+title: "[跑不起来] "
+labels: ["bug"]
+body:
+  - type: input
+    id: game
+    attributes:
+      label: 游戏名称 · Game
+      description: 游戏的名字，最好附上发行页或商店链接 · The game's name, ideally with its store or release page
+    validations:
+      required: true
+  - type: input
+    id: engine
+    attributes:
+      label: 引擎 · Engine
+      description: 软盘卡片上显示的引擎，例如 Ren'Py、KiriKiri、Unity · As shown on the floppy, e.g. Ren'Py, KiriKiri, Unity
+  - type: textarea
+    id: what
+    attributes:
+      label: 发生了什么 · What happens
+      description: 在哪一步出问题、看到了什么提示 · Where it goes wrong and what message you see
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: 诊断日志 · Diagnostic log
+      description: 在软盘详情里点“导出诊断日志”，把文件拖到这里。日志不含存档和游戏文件。 · Tap "Export diagnostic log" on the floppy's page and drop the file here. It holds no saves or game files.
+  - type: input
+    id: versions
+    attributes:
+      label: App 版本与机型 · App version and device
+      description: 例如 3.0.0 (130)、iPhone 16 Pro、iOS 27.2 · e.g. 3.0.0 (130), iPhone 16 Pro, iOS 27.2
+  - type: markdown
+    attributes:
+      value: 请不要上传游戏本体或任何游戏文件。 · Please don't upload the game or any of its files.
